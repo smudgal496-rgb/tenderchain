@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Integrity{% endblock %}
+{% block content %}
+<h1>Integrity check</h1>
+<p>Every copy of the blockchain was just read from disk and checked from the first block. At least two of the three must agree.</p>
+{% if agreed %}<p class="message good">Most nodes agree, so the records can be trusted.</p>
+{% else %}<p class="message bad">There is no majority. New records are blocked.</p>{% endif %}
+<div class="stats">
+{% for n in nodes %}
+<section class="card"><h2>{{ n.name }}</h2>
+<p>{% if n.problem %}<span class="tag cancelled">Problem found</span>{% else %}<span class="tag completed">Valid</span>{% endif %} {{ n.blocks|length }} blocks</p>
+{% if n.problem %}<p class="flag">{{ n.problem }}</p>{% endif %}
+{% if user.role == "auditor" %}
+<form method="post">
+<input type="hidden" name="token" value="{{ token }}"><input type="hidden" name="node" value="{{ n.key }}">
+{% if n.problem %}<button name="action" value="repair">Repair from the majority</button>
+{% else %}<p><small>Attack simulator, for demonstration:</small></p>
+<button class="danger" name="action" value="edit">Change a bid price</button>
+<button class="danger" name="action" value="remine">Change a price and re-mine</button>
+<button class="danger" name="action" value="delete">Delete the newest block</button>{% endif %}
+</form>{% endif %}
+</section>
+{% endfor %}
+</div>
+{% endblock %}

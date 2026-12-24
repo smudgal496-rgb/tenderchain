@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Tenders{% endblock %}
+{% block content %}
+<div class="heading"><h1>Tenders</h1>
+{% if user.role == "officer" %}<a class="button" href="{{ url_for('new_tender') }}">Create a tender</a>{% endif %}</div>
+{% if user.role == "bidder" and not user.verified %}
+<p class="message">An auditor must verify your company before you can bid.</p>
+{% endif %}
+<div class="stats">
+{% for name, value in stats.items() %}<div class="card"><strong>{{ value }}</strong>{{ name }}</div>{% endfor %}
+</div>
+<div class="card scroll"><table>
+<tr><th>Tender</th><th>Category</th><th>Estimated value</th><th>Bids</th><th>Bidding closes</th><th>Stage</th></tr>
+{% for t in tenders %}
+<tr><td><a href="{{ url_for('tender', tender_id=t.tender_id) }}">{{ t.title }}</a><br><small>{{ t.tender_id }}</small></td>
+<td>{{ t.category }}</td><td>{{ t.estimated_value|money }}</td><td>{{ t.bids|length }}</td>
+<td>{{ t.deadline|when }}</td><td><span class="tag {{ t.stage }}">{{ t.stage }}</span></td></tr>
+{% else %}
+<tr><td colspan="6">There are no tenders yet.</td></tr>
+{% endfor %}
+</table></div>
+{% endblock %}

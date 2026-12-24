@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+{% from "_macros.html" import sign, field, area with context %}
+{% block title %}{{ tender.title }}{% endblock %}
+{% block content %}
+{% set owner = user.username == tender.officer %}
+{% set tid = tender.tender_id %}
+<div class="heading"><h1>{{ tender.title }}</h1><span class="tag {{ stage }}">{{ stage }}</span></div>
+<section class="card">
+<p>{{ tender.description }}</p>
+<dl>
+<dt>Tender ID</dt><dd>{{ tid }}</dd>
+<dt>Published by</dt><dd>{{ company(tender.officer) }}</dd>
+<dt>Category</dt><dd>{{ tender.category }}</dd>
+<dt>Estimated value</dt><dd>{{ tender.estimated_value|money }}</dd>
+<dt>Expected duration</dt><dd>{{ tender.expected_days }} days</dd>
+<dt>Bidding closes</dt><dd>{{ tender.deadline|when }}</dd>
+<dt>Opening ends</dt><dd>{{ tender.opening_deadline|when }}</dd>
+</dl>
+<h3>Requirements</h3>
+<ul>{% for r in tender.requirements %}<li>{{ r }}</li>{% endfor %}</ul>
+{% if tender.cancel_reason %}<p><b>Cancelled:</b> {{ tender.cancel_reason }}</p>{% endif %}
+</section>
+
+{% if user.role == "bidder" and stage == "bidding" and not mine %}
+<section class="card"><h2>Submit a sealed bid</h2>
+<p>Your price is encrypted. Until you open it after the deadline, others can only see a hash.</p>
+<form method="post" action="{{ url_for('tender_action', tender_id=tid, action='bid') }}">
+{{ field("Your price (₹)", "amount", "number") }}
+{{ field("Duration (days)", "days", "number") }}
+{{ area("Proposal", "proposal", "Explain how you will meet each requirement.", rows=7) }}
+{{ sign(token) }}
+<button>Seal and submit</button></form></section>
+{% endif %}
+
+{% if mine and not mine.opened and stage == "opening" %}
+<section class="card"><h2>Open your bid</h2>
+<p>The smart contract checks that this is the same bid you sealed.</p>
+<form method="post" action="{{ url_for('tender_action', tender_id=tid, action='open') }}">
+<input type="hidden" name="bid_id" value="{{ mine.bid_id }}">
+{{ sign(token) }}
+<button>Open my bid</button></form></section>
+{% endif %}
+
+<section class="card scroll"><h2>Bids ({{ tender.bids|length }})</h2>
+<table><tr><th>Bidder</th><th>Submitted</th><th>Price</th><th>Days</th><th>Sealed hash</th></tr>
+{% for b in tender.bids.values() %}
+<tr><td>{{ company(b.bidder) }}</td><td>{{ b.submitted_at|when }}</td>
+<td>{% if b.opened %}{{ b.amount|money }}{% else %}Sealed{% endif %}</td>
+<td>{% if b.opened %}{{ b.days }}{% else %}Sealed{% endif %}</td>
+<td><code>{{ b.commitment[:16] }}…</code></td></tr>
+{% else %}<tr><td colspan="5">No bids yet.</td></tr>
+{% endfor %}</table></section>
+
+{% if not genuine %}
+<p class="message bad">The saved AI report is missing or was changed: its hash does not match the blockchain.</p>
+{% endif %}
+{% if results %}
+<section class="card"><h2>AI ranking</h2>
+<p>The score is {% for name, weight in weights.items() %}{{ weight }}% {{ name }}{% if not loop.last %}, {% endif %}{% endfor %}. This is advice. The officer decides.</p>
+{% for p in problems %}<p class="message bad">{{ p }}</p>{% endfor %}
+{% for r in results %}
+<div class="rank">
+<h3>{{ loop.index }}. {{ company(r.bidder) }} <span class="score">{{ r.score }}</span></h3>
+<p>{{ r.amount|money }} in {{ r.days }} days. Cost overrun risk: {{ r.overrun_risk|percent }}</p>
+<div class="bars">{% for name, value in r.parts.items() %}<span>{{ name }}</span><progress max="100" value="{{ value }}"></progress><span>{{ value|round|int }}</span>{% endfor %}</div>
+{% for f in r.flags %}<p class="flag">{{ f }}</p>{% endfor %}
+<details><summary>How the proposal matches the requirements</summary><ul>
+{% for m in r.matches %}
+<li>{% if m.matched %}Found{% else %}Not found{% endif %}: <b>{{ m.requirement }}</b>
+{% if m.sentence %}<br><small>“{{ m.sentence }}” (similarity {{ m.similarity }})</small>{% endif %}</li>
+{% endfor %}
+</ul></details></div>
+{% endfor %}</section>
+{% endif %}
+
+{% if owner and stage == "evaluation" and results %}
+<section class="card"><h2>Award the contract</h2>
+<form method="post" action="{{ url_for('tender_action', tender_id=tid, action='award') }}">
+<label>Winner <select name="bid_id">
+{% for r in results %}<option value="{{ r.bid_id }}">{{ company(r.bidder) }} ({{ r.score }})</option>{% endfor %}
+</select></label>
+<label>Reason <small>Required if you do not choose the first bidder.</small><textarea name="reason" rows="2"></textarea></label>
+{{ sign(token) }}
+<button>Award</button></form></section>
+{% endif %}
+
+{% if tender.award %}
+{% set current = tender.milestones|rejectattr("status", "equalto", "paid")|list|first %}
+<section class="card"><h2>Contract</h2>
+<p>Awarded to <b>{{ company(tender.award.bidder) }}</b> for {{ tender.award.amount|money }} on {{ tender.award.awarded_at|when }}.</p>
+{% if tender.award.bid_id != tender.award.recommended_bid %}
+<p class="flag">The officer did not follow the AI recommendation. Reason: {{ tender.award.reason }}</p>
+{% endif %}
+<div class="scroll"><table><tr><th>Milestone</th><th>Share</th><th>Status</th><th>Evidence</th><th>Paid</th></tr>
+{% for m in tender.milestones %}
+<tr><td>{{ m.title }}</td><td>{{ m.percent }}%</td><td><span class="tag {{ m.status }}">{{ m.status }}</span></td><td>{{ m.evidence }}</td><td>{{ m.paid|money }}</td></tr>
+{% endfor %}</table></div>
+{% if current and current.status == "pending" and user.username == tender.award.bidder %}
+<h3>Submit: {{ current.title }}</h3>
+<form method="post" action="{{ url_for('tender_action', tender_id=tid, action='submit-milestone') }}">
+<input type="hidden" name="milestone" value="{{ tender.milestones.index(current) }}">
+{{ area("Completed work", "evidence", rows=2) }}
+{{ sign(token) }}
+<button>Submit milestone</button></form>
+{% elif current and current.status == "submitted" and owner %}
+<h3>Approve: {{ current.title }}</h3>
+<form method="post" action="{{ url_for('tender_action', tender_id=tid, action='approve-milestone') }}">
+<input type="hidden" name="milestone" value="{{ tender.milestones.index(current) }}">
+{{ sign(token) }}
+<button>Approve and record payment</button></form>
+{% endif %}</section>
+{% endif %}
+
+{% if owner and tender.status == "open" %}
+<details class="card"><summary>Cancel this tender</summary>
+<form method="post" action="{{ url_for('tender_action', tender_id=tid, action='cancel') }}">
+{{ area("Reason", "reason", rows=2) }}
+{{ sign(token) }}
+<button class="danger">Cancel the tender</button></form></details>
+{% endif %}
+{% endblock %}

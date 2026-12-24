@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Collusion{% endblock %}
+{% block content %}
+<h1>Possible bidder collusion</h1>
+<p>The AI compares every two companies that met in at least {{ minimum }} awarded tenders. A flag is a reason to investigate, not proof.</p>
+{% for group in groups %}
+<section class="card"><h2>Group {{ loop.index }}</h2>
+<p>{% for name in group %}<span class="tag cancelled">{{ company(name) }}</span> {% endfor %}</p></section>
+{% else %}<p class="card">No suspicious groups were found.</p>
+{% endfor %}
+{% if pairs %}
+<div class="card scroll"><table>
+<tr><th>Companies</th><th>Model score</th><th>Tenders together</th><th>Appear together</th><th>Average price gap</th><th>One of them wins</th></tr>
+{% for p in pairs %}
+<tr><td>{{ company(p.a) }} and {{ company(p.b) }}</td><td>{{ p.probability|percent }}</td><td>{{ p.tenders_together }}</td>
+<td>{{ p.together_rate|percent }}</td><td>{{ (p.price_difference * 100)|round(1) }}%</td><td>{{ p.shared_wins|percent }}</td></tr>
+{% endfor %}</table></div>
+{% endif %}
+{% endblock %}

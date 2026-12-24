@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Blockchain{% endblock %}
+{% block content %}
+<h1>Blockchain explorer</h1>
+<p>Each block stores the hash of the block before it, so changing an old block breaks every link after it.</p>
+{% for b in blocks %}
+<details class="card"><summary><b>Block {{ b.index }}</b> {{ b.timestamp|when }}
+{% for t in b.transactions %}<span class="tag">{{ t.type }}</span> {% else %}<span class="tag">GENESIS</span>{% endfor %}
+<br><code>{{ b.hash }}</code></summary>
+<dl><dt>Previous hash</dt><dd><code>{{ b.previous_hash }}</code></dd>
+<dt>Merkle root</dt><dd><code>{{ b.merkle_root }}</code></dd>
+<dt>Nonce</dt><dd>{{ b.nonce }}</dd></dl>
+{% for t in b.transactions %}
+<h3>{{ t.type }} by {{ company(t.sender) }}</h3>
+<pre>{{ t.data|tojson(indent=2) }}</pre>
+<p><small>Signature: <code>{{ t.signature[:40] }}…</code></small></p>
+{% endfor %}
+</details>
+{% endfor %}
+{% endblock %}

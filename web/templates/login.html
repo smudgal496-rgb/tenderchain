@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Log in{% endblock %}
+{% block content %}
+<section class="narrow card">
+<h1>Log in</h1>
+<form method="post">
+<input type="hidden" name="token" value="{{ token }}">
+<label>Username <input name="username" required autofocus autocomplete="username"></label>
+<label>Password <input type="password" name="password" required autocomplete="current-password"></label>
+<button>Log in</button>
+</form>
+<p>New company? <a href="{{ url_for('register') }}">Register as a bidder</a></p>
+</section>
+{% endblock %}

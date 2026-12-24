@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% from "_macros.html" import field with context %}
+{% block title %}Register{% endblock %}
+{% block content %}
+<section class="narrow card">
+<h1>Register as a bidder</h1>
+<form method="post">
+<input type="hidden" name="token" value="{{ token }}">
+{{ field("Company name", "organisation") }}
+{{ field("Registration number", "registration_no") }}
+{{ field("Past contracts", "past_contracts", "number", "0") }}
+{{ field("How many of them went over budget?", "past_overruns", "number", "0", "The auditor checks this.") }}
+{{ field("Username", "username", hint="Letters and numbers only") }}
+<label>Password <small>At least 6 characters. It cannot be recovered.</small>
+<input type="password" name="password" minlength="6" required autocomplete="new-password"></label>
+<button>Register</button>
+</form>
+</section>
+{% endblock %}

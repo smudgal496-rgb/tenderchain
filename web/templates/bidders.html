@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% from "_macros.html" import sign with context %}
+{% block title %}Bidders{% endblock %}
+{% block content %}
+<h1>Bidders</h1>
+<div class="card scroll"><table>
+<tr><th>Company</th><th>Registration number</th><th>Past contracts</th><th>Over budget</th><th>Status</th></tr>
+{% for b in bidders %}
+<tr><td>{{ b.organisation }}<br><small>{{ b.username }}</small></td>
+<td>{{ b.profile.registration_no }}</td><td>{{ b.profile.past_contracts }}</td><td>{{ b.profile.past_overruns }}</td>
+<td>{% if b.verified %}<span class="tag completed">verified</span>
+{% elif user.role == "auditor" %}
+<details><summary>Verify</summary><form method="post">
+<input type="hidden" name="username" value="{{ b.username }}">
+{{ sign(token) }}
+<button>I checked these details</button></form></details>
+{% else %}<span class="tag">not verified</span>{% endif %}</td></tr>
+{% endfor %}
+</table></div>
+{% endblock %}

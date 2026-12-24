@@ -1,0 +1,12 @@
+# Created when the program runs. It holds keys and accounts, so never upload it.
+/data/
+
+.venv/
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.vscode/
+
+# Temporary Office files
+~$*

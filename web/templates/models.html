@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}AI models{% endblock %}
+{% macro report(title, note, r) %}
+<section class="card"><h2>{{ title }}</h2><p>{{ note }}</p>
+<div class="scroll"><table><tr><th>Model</th><th>AUC</th><th>Precision</th><th>Recall</th><th>F1</th></tr>
+{% for name, s in r.test.items() %}
+<tr><td>{{ name }}{% if name == r.chosen %} (used){% endif %}</td><td>{{ s.auc }}</td><td>{{ s.precision }}</td><td>{{ s.recall }}</td><td>{{ s.f1 }}</td></tr>
+{% endfor %}
+<tr><td>Simple rule, for comparison</td><td>{{ r.baseline.auc }}</td><td>{{ r.baseline.precision }}</td><td>{{ r.baseline.recall }}</td><td>{{ r.baseline.f1 }}</td></tr></table></div>
+<p>Of {{ r.rows.test }} test cases, the chosen model found {{ r.confusion.true_alarm }}, missed {{ r.confusion.missed }} and raised {{ r.confusion.false_alarm }} false alarms.</p>
+<h3>What the model relies on</h3>
+{% set top = r.importance.values()|max %}
+<div class="bars">{% for name, v in r.importance.items() if v > 0 %}<span>{{ name|replace("_", " ") }}</span><progress max="{{ top }}" value="{{ v }}"></progress><span>{{ v }}</span>{% endfor %}</div></section>
+{% endmacro %}
+{% block content %}
+<h1>How good are the AI models?</h1>
+<p>All scores come from test data that the models never saw during training.</p>
+{{ report("Cost overrun", "Real data: City of Asheville contracts. Trained on contracts up to 2016 and tested on 2019 to 2021.", reports.overrun) }}
+{{ report("Unusual bids", "Simulated data. Real tenders may be harder.", reports.fraud) }}
+{{ report("Collusion", "Simulated data. Real cartels may be harder to find.", reports.collusion) }}
+<section class="card"><h2>Requirement matching (NLP)</h2>
+<p>Accuracy: {{ reports.nlp.accuracy|percent }} on {{ reports.nlp.test_pairs }} sentence pairs written by hand. It compares words, so it can miss sentences that say the same thing in different words.</p></section>
+{% endblock %}

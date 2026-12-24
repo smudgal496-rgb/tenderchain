@@ -1,0 +1,15 @@
+{% macro sign(token) %}
+<input type="hidden" name="token" value="{{ token }}">
+<label>Your password <small>It unlocks your key to sign this action.</small>
+<input type="password" name="password" required autocomplete="current-password"></label>
+{% endmacro %}
+
+{% macro field(label, name, type="text", value="", hint="") %}
+<label>{{ label }} <small>{{ hint }}</small>
+<input type="{{ type }}" name="{{ name }}" value="{{ request.form.get(name, value) }}" required></label>
+{% endmacro %}
+
+{% macro area(label, name, hint="", value="", rows=4) %}
+<label>{{ label }} <small>{{ hint }}</small>
+<textarea name="{{ name }}" rows="{{ rows }}" required>{{ request.form.get(name, value) }}</textarea></label>
+{% endmacro %}

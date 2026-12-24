@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% from "_macros.html" import sign, field, area with context %}
+{% block title %}Create a tender{% endblock %}
+{% block content %}
+<section class="narrow card">
+<h1>Create a tender</h1>
+<form method="post">
+{{ field("Title", "title") }}
+<label>Category
+<select name="category">
+{% for c in categories %}<option{% if request.form.get("category") == c %} selected{% endif %}>{{ c }}</option>{% endfor %}
+</select></label>
+{{ area("Description", "description") }}
+{{ area("Requirements", "requirements", "One per line. The AI checks each one against the proposals.") }}
+{{ field("Estimated value (₹)", "estimated_value", "number") }}
+{{ field("Expected duration (days)", "expected_days", "number") }}
+{{ area("Milestones", "milestones", "One per line: name, percent. They must add up to 100.", "Foundation, 30\nMain work, 50\nHandover, 20") }}
+{{ field("Bidding stays open for (minutes)", "bidding_minutes", "number", "10080", "10080 is 7 days. Use 3 for a live demo.") }}
+{{ field("Then bidders can open bids for (minutes)", "opening_minutes", "number", "2880", "2880 is 2 days.") }}
+{{ sign(token) }}
+<button>Publish the tender</button>
+</form>
+</section>
+{% endblock %}
